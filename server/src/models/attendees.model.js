@@ -116,10 +116,11 @@ export function respond({ calendarEventId, stakeholderId, responseStatus, declin
 // A declined attendee with their meeting, for the disruption handler.
 export function findDecline(calendarEventId, stakeholderId) {
   return one(
-    `SELECT ce.id, ce.organization_id, ce.sub_project_id, ce.start_time, ce.end_time, ce.status,
-            cea.is_mandatory
+    `SELECT ce.id, ce.organization_id, ce.sub_project_id, ce.title, ce.start_time, ce.end_time, ce.status,
+            cea.id AS attendee_id, cea.is_mandatory, sh.full_name AS decliner_name
      FROM calendar_event_attendees cea
      JOIN calendar_events ce ON ce.id = cea.calendar_event_id
+     JOIN stakeholders sh ON sh.id = cea.stakeholder_id
      WHERE cea.calendar_event_id = $1 AND cea.stakeholder_id = $2 AND cea.response_status = 'declined'`,
     [calendarEventId, stakeholderId]
   );

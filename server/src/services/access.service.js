@@ -19,6 +19,12 @@ export async function visibleSubProjectIds(user) {
   return Teams.subProjectIdsFor(user.stakeholder_id);
 }
 
+// Whose meetings the user's calendar shows: null = every meeting (PMO/admin,
+// who run the calendar); otherwise only the meetings they're invited to.
+export function calendarOwnerFor(user) {
+  return isPmo(user) ? null : user.stakeholder_id;
+}
+
 // null = everyone; otherwise a Set of stakeholder ids the user may see.
 export async function visibleStakeholderIds(user) {
   if (await hasOversight(user)) return null;

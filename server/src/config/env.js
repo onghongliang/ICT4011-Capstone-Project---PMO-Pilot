@@ -6,6 +6,17 @@ export const config = {
   databaseUrl: process.env.DATABASE_URL,
   jwtSecret: process.env.JWT_SECRET ?? "dev-only-insecure-secret-change-me",
   jwtExpiresIn: "12h",
+  // Time zone for dates written into server-generated text (escalations, emails).
+  displayTimeZone: process.env.DISPLAY_TIMEZONE ?? "Asia/Singapore",
+  // When problems are escalated to the Project Lead and PMO (hours), and how
+  // often the background check runs (minutes).
+  escalation: {
+    declineUnresolvedHours: Number(process.env.ESCALATION_DECLINE_HOURS ?? 24),
+    urgentMeetingHours: Number(process.env.ESCALATION_URGENT_HOURS ?? 48),
+    missingResponseHours: Number(process.env.ESCALATION_RESPONSE_HOURS ?? 24),
+    requestOverdueHours: Number(process.env.ESCALATION_REQUEST_HOURS ?? 48),
+    sweepMinutes: Number(process.env.ESCALATION_SWEEP_MINUTES ?? 5),
+  },
   smtp: {
     host: process.env.SMTP_HOST ?? null,
     port: Number(process.env.SMTP_PORT ?? 587),

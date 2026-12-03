@@ -22,6 +22,12 @@ function getTransport() {
   return cachedTransport;
 }
 
+// A plain notification email (no calendar attachment).
+export async function sendEmail({ to, subject, text }) {
+  const info = await getTransport().sendMail({ from: config.smtp.from, to, subject, text });
+  return { simulated: !config.smtp.host, message_id: info.messageId };
+}
+
 export async function sendInviteEmail({ to, subject, text, icsContent, icsFilename = "invite.ics", method = "REQUEST" }) {
   const info = await getTransport().sendMail({
     from: config.smtp.from,

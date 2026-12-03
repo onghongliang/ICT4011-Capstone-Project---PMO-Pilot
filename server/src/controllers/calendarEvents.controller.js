@@ -1,25 +1,40 @@
 import * as Attendees from "../models/attendees.model.js";
 import * as CalendarEvents from "../models/calendarEvents.model.js";
+import { calendarOwnerFor } from "../services/access.service.js";
 import { bookMeeting, cancelMeeting, rescheduleMeeting } from "../services/meetings.service.js";
 import { NotFoundError, ValidationError } from "../utils/errors.js";
 import { requireAllowed, requireTimeRange, requireUuid, requireUuidArray, trimmedOrNull } from "../utils/validation.js";
 
 // GET /api/calendar-events?organization_id=...&start=...&end=...&sub_project_id=...
 // Non-cancelled meetings, optionally within the calendar's visible window.
+// PMO/admin get every meeting; everyone else their personal calendar.
 export async function list(req, res) {
   const { organization_id: organizationId, start, end, sub_project_id: subProjectId } = req.query;
   requireUuid(organizationId, "organization_id query parameter is required");
   if (subProjectId) requireUuid(subProjectId, "invalid sub_project_id");
-  const calendarEvents = await CalendarEvents.list({ organizationId, start, end, subProjectId });
+  const calendarEvents = await CalendarEvents.list({
+    organizationId,
+    start,
+    end,
+    subProjectId,
+    attendeeId: calendarOwnerFor(req.user),
+  });
   res.json({ status: "ok", calendar_events: calendarEvents });
 }
 
-// GET /api/calendar-events/:id — one meeting with its attendees.
+// GET /api/calendar-events/:id — one meeting with its attendees. Outside
+// PMO/admin, only meetings you're invited to (others read as not found).
 export async function get(req, res) {
   requireUuid(req.params.id, "invalid calendar_event id");
-  const calendarEvent = await CalendarEvents.findById(req.params.id);
-  if (!calendarEvent) throw new NotFoundError("calendar_event not found");
-  res.json({ status: "ok", calendar_event: calendarEvent, attendees: await Attendees.detailedFor(req.params.id) });
+  const [calendarEvent, attendees] = await Promise.all([
+    CalendarEvents.findById(req.params.id),
+    Attendees.detailedFor(req.params.id),
+  ]);
+  const owner = calendarOwnerFor(req.user);
+  if (!calendarEvent || (owner && !attendees.some((a) => a.stakeholder_id === owner))) {
+    throw new NotFoundError("calendar_event not found");
+  }
+  res.json({ status: "ok", calendar_event: calendarEvent, attendees });
 }
 
 // Booking body attendees → [{ stakeholderId, isMandatory?, roleTypeId? }].

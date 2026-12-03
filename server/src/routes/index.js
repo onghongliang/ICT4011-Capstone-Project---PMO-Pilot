@@ -4,6 +4,7 @@ import actionItems from "./actionItems.routes.js";
 import auth from "./auth.routes.js";
 import availability from "./availability.routes.js";
 import calendarEvents from "./calendarEvents.routes.js";
+import escalations from "./escalations.routes.js";
 import health from "./health.routes.js";
 import invitations from "./invitations.routes.js";
 import meetingRequests from "./meetingRequests.routes.js";
@@ -34,6 +35,7 @@ api.use("/scheduling", scheduling);
 api.use("/meeting-requests", meetingRequests);
 api.use("/invitations", invitations);
 api.use("/teams", teams);
+api.use("/escalations", escalations);
 api.use("/admin/users", users);
 
 export default api;

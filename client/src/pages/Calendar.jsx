@@ -32,7 +32,13 @@ export function Calendar() {
   return (
     <div className="relative space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-slate-800">Calendar</h1>
+        {/* PMO/admin see every meeting; everyone else their own (enforced server-side). */}
+        <div>
+          <h1 className="text-xl font-semibold text-slate-800">{user.canBook ? "Calendar" : "My Calendar"}</h1>
+          <p className="text-sm text-slate-500">
+            {user.canBook ? "All meetings in the organisation." : "The meetings you're invited to."}
+          </p>
+        </div>
         <button
           type="button"
           onClick={() => (user.canBook ? setShowBookingChat(true) : setShowRequestModal(true))}

@@ -1,6 +1,7 @@
 import { calendarEventBus, EVENTS } from "../integrations/eventBus.js";
 import * as Attendees from "../models/attendees.model.js";
 import { getProjectContext } from "./context.service.js";
+import { escalateNoSlot } from "./escalation.service.js";
 import { recommendSlots } from "./recommendation.service.js";
 
 // Rescheduling flow (disruption handling), triggered by a decline:
@@ -11,7 +12,9 @@ import { recommendSlots } from "./recommendation.service.js";
 //      best alternatives where every mandatory attendee (including the
 //      decliner) is free, within the next milestone deadline;
 //   4. the results are stored on the attendee row, so the PMO's decline
-//      card shows them immediately (proactive re-coordination).
+//      card shows them immediately (proactive re-coordination);
+//   5. if no slot fits before the deadline, it's escalated to the Project
+//      Lead and PMO straight away.
 // A non-critical decline is recorded but needs no reschedule.
 export async function handleDecline({ calendarEventId, stakeholderId }) {
   const decline = await Attendees.findDecline(calendarEventId, stakeholderId);
@@ -40,6 +43,16 @@ export async function handleDecline({ calendarEventId, stakeholderId }) {
     };
   }
   await Attendees.saveDeclineAssessment(calendarEventId, stakeholderId, { critical, alternatives });
+
+  // 5. escalation — nothing workable before the deadline needs a person's decision.
+  if (critical && (alternatives.slots.length === 0 || alternatives.after_deadline)) {
+    await escalateNoSlot({
+      decline,
+      attendeeId: decline.attendee_id,
+      declinerName: decline.decliner_name,
+      deadline: alternatives.deadline,
+    });
+  }
 }
 
 export function registerDisruptionHandlers() {

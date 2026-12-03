@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { listEscalations } from "../api/escalations.js";
 import { listDeclines, listMyInvitations } from "../api/invitations.js";
 import { listMeetingRequests } from "../api/meetingRequests.js";
 import { useAuth } from "./AuthContext.jsx";
@@ -19,15 +20,17 @@ export function NotificationsProvider({ children }) {
   const refresh = useCallback(async () => {
     if (!organization || !user) return;
     try {
-      const [invitations, pendingRequests, declines] = await Promise.all([
+      const [invitations, pendingRequests, declines, escalations] = await Promise.all([
         listMyInvitations(),
         user.canBook ? listMeetingRequests(organization.id, "pending") : [],
         user.canBook ? listDeclines(organization.id) : [],
+        listEscalations(organization.id),
       ]);
       const pendingInvites = invitations.filter(
         (i) => i.response_status === "needs_action" && i.event_status !== "cancelled"
       ).length;
-      setCount(pendingInvites + pendingRequests.length + declines.length);
+      const openEscalations = escalations.escalations.filter((e) => e.status === "open").length;
+      setCount(pendingInvites + pendingRequests.length + declines.length + openEscalations);
     } catch {
       // Badge is best-effort; the Notifications page surfaces real errors.
     }

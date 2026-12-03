@@ -1,9 +1,15 @@
 import { one, rows } from "../db/pool.js";
 
-// Non-cancelled meetings, optionally within a window and/or for a sub-project.
-export function list({ organizationId, start = null, end = null, subProjectId = null }) {
+// Non-cancelled meetings, optionally within a window and/or for a
+// sub-project. attendeeId limits it to one person's meetings (their
+// personal calendar); null = every meeting in the organization.
+export function list({ organizationId, start = null, end = null, subProjectId = null, attendeeId = null }) {
   const conditions = ["organization_id = $1", "status != 'cancelled'"];
   const values = [organizationId];
+  if (attendeeId) {
+    values.push(attendeeId);
+    conditions.push(`id IN (SELECT calendar_event_id FROM calendar_event_attendees WHERE stakeholder_id = $${values.length})`);
+  }
   if (start) {
     values.push(start);
     conditions.push(`end_time > $${values.length}`);

@@ -1,10 +1,13 @@
 import { createApp } from "./app.js";
 import { config } from "./config/env.js";
 import { registerDisruptionHandlers } from "./services/disruption.service.js";
+import { startEscalationSweep } from "./services/escalation.service.js";
 import { warmAllowedValuesCache } from "./utils/schemaEnums.js";
 
-// Background listeners (the event-driven rescheduling flow) start with the server.
+// Background work starts with the server: the event-driven rescheduling
+// flow, and the periodic escalation check.
 registerDisruptionHandlers();
+startEscalationSweep();
 
 warmAllowedValuesCache()
   .then(() => console.log("Enum validation cache warmed from schema constraints"))

@@ -5,6 +5,7 @@ import { StatusBadge } from "../components/StatusBadge.jsx";
 import { BookingChatModal } from "../components/BookingChatModal.jsx";
 import { RescheduleChatModal } from "../components/RescheduleChatModal.jsx";
 import { DeclineInvitationModal } from "../components/DeclineInvitationModal.jsx";
+import { EscalationsSection } from "../components/EscalationsSection.jsx";
 import { formatRange, formatSlot } from "../utils/format.js";
 
 function Section({ title, empty, children }) {
@@ -42,6 +43,10 @@ export function Notifications() {
     dismissDecline,
     declineRequest,
     approveRequest,
+    canViewEscalations,
+    escalations,
+    acknowledge,
+    checkEscalationsNow,
   } = useNotificationsPage();
   const [schedulingRequest, setSchedulingRequest] = useState(null);
   const [decliningInvitation, setDecliningInvitation] = useState(null);
@@ -54,6 +59,15 @@ export function Notifications() {
     <div className="space-y-6">
       <h1 className="text-xl font-semibold text-slate-800">Notifications</h1>
       {error && <p className="text-sm text-red-600">{error}</p>}
+
+      {canViewEscalations && (
+        <EscalationsSection
+          escalations={escalations}
+          busyId={busyId}
+          onAcknowledge={acknowledge}
+          onCheckNow={user.canBook ? checkEscalationsNow : null}
+        />
+      )}
 
       {user.canBook ? (
         <>
